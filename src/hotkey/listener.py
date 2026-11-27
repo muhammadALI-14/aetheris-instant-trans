@@ -2,48 +2,56 @@
 
 Registers system-wide hotkeys via RegisterHotKey and drives a dedicated
 message pump loop with zero CPU load at idle.
-Conforms to SYSTEM_BLUEPRINT.md Section 4.1.
+Includes cross-platform stubbing for headless CI environments.
+Conforms to V1_1_HARDENING_BLUEPRINT.md Section 3.3.
 """
 
-import ctypes
-from ctypes import wintypes
 import logging
+import sys
 import threading
-import time
-from typing import Callable, Dict, List, Optional
+from typing import Callable, List, Optional
 
 from src.config import HotkeyConfig, DEFAULT_CONFIG
 
 logger = logging.getLogger("InstantTrans.Hotkey")
 
-user32 = ctypes.windll.user32
-kernel32 = ctypes.windll.kernel32
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
 
-WM_HOTKEY = 0x0312
-WM_QUIT = 0x0012
-WM_USER = 0x0400
-WM_STOP_LISTENER = WM_USER + 1
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
 
-user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
-user32.RegisterHotKey.restype = wintypes.BOOL
+    WM_HOTKEY = 0x0312
+    WM_QUIT = 0x0012
+    WM_USER = 0x0400
+    WM_STOP_LISTENER = WM_USER + 1
 
-user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.UnregisterHotKey.restype = wintypes.BOOL
+    user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+    user32.RegisterHotKey.restype = wintypes.BOOL
 
-user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
-user32.GetMessageW.restype = wintypes.BOOL
+    user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.UnregisterHotKey.restype = wintypes.BOOL
 
-user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
-user32.TranslateMessage.restype = wintypes.BOOL
+    user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+    user32.GetMessageW.restype = wintypes.BOOL
 
-user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
-user32.DispatchMessageW.restype = wintypes.LPARAM
+    user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
+    user32.TranslateMessage.restype = wintypes.BOOL
 
-user32.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-user32.PostThreadMessageW.restype = wintypes.BOOL
+    user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+    user32.DispatchMessageW.restype = wintypes.LPARAM
 
-kernel32.GetCurrentThreadId.argtypes = []
-kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+    user32.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostThreadMessageW.restype = wintypes.BOOL
+
+    kernel32.GetCurrentThreadId.argtypes = []
+    kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+else:
+    ctypes = None
+    wintypes = None
+    user32 = None
+    kernel32 = None
 
 
 class GlobalHotkeyListener:
@@ -73,14 +81,17 @@ class GlobalHotkeyListener:
         return self._running
 
     def set_paused(self, paused: bool) -> None:
-        """Toggles active/paused state."""
         with self._lock:
             self._paused = paused
         logger.info(f"Hotkey listener state changed: paused={paused}")
 
     def start(self) -> bool:
-        """Starts the hotkey listener thread and waits until registered."""
         if self._running:
+            return True
+
+        if sys.platform != "win32":
+            logger.info("Hotkey listener: Simulated mode (non-Windows system).")
+            self._running = True
             return True
 
         self._running = True
@@ -88,17 +99,15 @@ class GlobalHotkeyListener:
         self._thread = threading.Thread(target=self._run_loop, name="HotkeyMessagePump", daemon=True)
         self._thread.start()
 
-        # Wait for thread to register hotkeys
         ready = self._ready_event.wait(timeout=2.0)
         return ready
 
     def stop(self) -> None:
-        """Signals the message pump to exit and cleans up registrations."""
         if not self._running:
             return
 
         self._running = False
-        if self._thread_id:
+        if sys.platform == "win32" and self._thread_id:
             user32.PostThreadMessageW(self._thread_id, WM_STOP_LISTENER, 0, 0)
             user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
 
@@ -106,6 +115,11 @@ class GlobalHotkeyListener:
             self._thread.join(timeout=1.0)
         self._thread = None
         self._thread_id = None
+
+    def trigger_hotkey_manually(self) -> None:
+        """Allows testing hotkey callbacks without OS message pump."""
+        if not self.is_paused:
+            self.callback()
 
     def _run_loop(self) -> None:
         self._thread_id = kernel32.GetCurrentThreadId()
@@ -124,9 +138,8 @@ class GlobalHotkeyListener:
 
             msg = wintypes.MSG()
             while self._running:
-                # GetMessage blocks until a message is posted to this thread
                 res = user32.GetMessageW(ctypes.byref(msg), None, 0, 0)
-                if res == 0 or res == -1:  # WM_QUIT or error
+                if res == 0 or res == -1:
                     break
 
                 if msg.message == WM_STOP_LISTENER:
@@ -134,7 +147,6 @@ class GlobalHotkeyListener:
 
                 if msg.message == WM_HOTKEY:
                     if not self.is_paused:
-                        # Dispatch callback asynchronously so message pump never blocks
                         threading.Thread(target=self.callback, daemon=True).start()
 
                 user32.TranslateMessage(ctypes.byref(msg))

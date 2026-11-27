@@ -49,7 +49,11 @@ class SecurityAuditVerification(unittest.TestCase):
 
         allowed_endpoints = [
             "https://translate.googleapis.com/translate_a/single",
-            "https://translate.google.com/translate_a/single"
+            "https://translate.google.com/translate_a/single",
+            "https://api.mymemory.translated.net/get",
+            "https://lingva.ml/api/v1",
+            "https://translate.plausibility.cloud/api/v1",
+            "https://lingva.thedaviddelta.com/api/v1"
         ]
 
         # Scan all .py files in src

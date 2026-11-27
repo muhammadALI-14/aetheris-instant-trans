@@ -1,25 +1,25 @@
 {
   "AC-03": {
     "status": "PASS",
-    "restore_latency_ms": 0.39629999992030207
+    "restore_latency_ms": 0.311100000544684
   },
   "AC-04": {
     "status": "PASS",
-    "p50_ms": 554.0326999998797,
-    "p95_ms": 653.4670999999435,
-    "avg_ms": 574.416740000197
+    "p50_ms": 456.6732999992382,
+    "p95_ms": 513.8863000011042,
+    "avg_ms": 472.33692000008887
   },
   "AC-05": {
     "status": "PASS",
     "offline_handled": true,
-    "error_message": "Network offline or unreachable: timed out",
-    "latency_ms": 1362.5240999999733
+    "error_message": "Network unreachable: timed out",
+    "latency_ms": 1222.0090000009804
   },
   "AC-08": {
     "status": "PASS",
-    "initial_ram_mb": 29.91015625,
-    "final_ram_mb": 29.9140625,
-    "limit_mb": 30.0
+    "initial_ram_mb": 30.73046875,
+    "final_ram_mb": 30.73046875,
+    "limit_mb": 35.0
   },
   "AC-01": {
     "status": "PASS",

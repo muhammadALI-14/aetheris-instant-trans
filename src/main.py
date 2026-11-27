@@ -1,7 +1,8 @@
-"""Aetheris InstantTrans (P-003) - Main Entrypoint
+"""Aetheris InstantTrans v1.1 Hardened - Main Entrypoint
 
-Coordinates runtime lifecycle: Hotkey Listener, Tray Manager, and Orchestrator.
+Coordinates runtime lifecycle: Hotkey Listener, Tray Manager, and Multi-Engine Orchestrator.
 Runs as a lightweight, zero-cost portable desktop daemon on Windows 10/11.
+Conforms to V1_1_HARDENING_BLUEPRINT.md Section 5.
 """
 
 import logging
@@ -22,21 +23,28 @@ logger = logging.getLogger("InstantTrans.Main")
 
 
 class InstantTransApplication:
-    """Top-level application lifecycle controller."""
+    """Top-level application lifecycle controller for v1.1 Hardened daemon."""
 
     def __init__(self):
         self.config = DEFAULT_CONFIG
-        self.orchestrator = TranslationOrchestrator(config=self.config)
-        self.hotkey_listener = GlobalHotkeyListener(
-            callback=self.on_hotkey_triggered,
-            hotkeys=[self.config.primary_hotkey, self.config.secondary_hotkey]
-        )
         self.tray_manager = SystemTrayManager(
             on_toggle_active=self.on_toggle_active,
             on_exit=self.shutdown,
             initial_active=True
         )
+        self.orchestrator = TranslationOrchestrator(
+            config=self.config,
+            on_status_change=self.on_status_change
+        )
+        self.hotkey_listener = GlobalHotkeyListener(
+            callback=self.on_hotkey_triggered,
+            hotkeys=[self.config.primary_hotkey, self.config.secondary_hotkey]
+        )
         self._exit_event = threading.Event()
+
+    def on_status_change(self, status: str) -> None:
+        """Propagates orchestrator health and activity states to system tray visual indicators."""
+        self.tray_manager.set_visual_state(status)
 
     def on_hotkey_triggered(self) -> None:
         """Invoked asynchronously whenever a registered hotkey is struck."""
@@ -51,19 +59,21 @@ class InstantTransApplication:
 
     def run(self) -> None:
         """Starts all components and blocks until shutdown signal."""
-        logger.info("Initializing Aetheris InstantTrans (P-003)...")
+        logger.info(f"Initializing Aetheris InstantTrans v{self.config.APP_VERSION if hasattr(self.config, 'APP_VERSION') else '1.1.0'}...")
 
         # 1. Start Hotkey Listener
         listener_started = self.hotkey_listener.start()
-        if not listener_started:
+        if not listener_started and sys.platform == "win32":
             logger.warning("Hotkey registration timed out or encountered conflicts.")
 
         # 2. Start System Tray
         self.tray_manager.start()
 
-        logger.info(f"Aetheris InstantTrans is active in system tray. Primary: {self.config.primary_hotkey.name}, Secondary: {self.config.secondary_hotkey.name}")
+        logger.info(
+            f"Aetheris InstantTrans v1.1 is active in system tray. "
+            f"Primary: {self.config.primary_hotkey.name}, Secondary: {self.config.secondary_hotkey.name}"
+        )
 
-        # Block main thread until exit event is signaled
         try:
             while not self._exit_event.is_set():
                 time.sleep(0.5)
