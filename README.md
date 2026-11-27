@@ -1,4 +1,4 @@
-# Aetheris InstantTrans (P-003)
+# Aetheris InstantTrans
 
 > **Instant In-Place Arabic-to-English Desktop Translation for Windows 10 & 11**
 
@@ -23,36 +23,6 @@ A zero-latency, local-first in-place translation tool for Windows. Highlight any
 
 ---
 
-## Architecture & Codebase Layout
-
-```text
-aetheris-instant-trans/
-├── specs/
-│   ├── CLIENT_PRD.md          # Gate 0 Product Specification (Steve Jobs)
-│   └── SYSTEM_BLUEPRINT.md    # Gate 1 Architecture Specification (Vitruvius)
-├── src/
-│   ├── config.py              # Hotkey configurations, endpoints, timeouts
-│   ├── main.py                # Single entrypoint & lifecycle controller
-│   ├── core/
-│   │   ├── clipboard.py       # Win32 Sacred Clipboard preservation engine
-│   │   ├── input_simulator.py # Native ctypes SendInput keyboard injector
-│   │   └── orchestrator.py    # Atomic copy-translate-paste coordinator
-│   ├── hotkey/
-│   │   └── listener.py        # Global Win32 RegisterHotKey message pump
-│   ├── services/
-│   │   ├── translator.py      # High-speed Google GTX translation client
-│   │   └── notifier.py        # Native Windows toast / balloon alerts
-│   └── ui/
-│       └── tray.py            # Win32 System Tray icon & context menu
-├── tests/
-│   ├── test_clipboard.py      # Sacred clipboard integrity & preservation tests
-│   ├── test_translator.py     # Live GTX translation, latency & UTF-8 tests
-│   └── test_orchestrator.py   # Atomic swap lifecycle & offline recovery tests
-└── requirements.txt
-```
-
----
-
 ## Running & Testing
 
 ### Run Tests:
@@ -67,23 +37,6 @@ python -m src.main
 
 ---
 
-## Contributors
-
-Developed with dedication by the **Aetheris** engineering leadership:
-
-- **Al-Qaisar (القيصر)** — CEO & Supreme Orchestrator, Aetheris
-- **Founder Ali** — Visionary Sponsor & Strategic Direction
-- **Vitruvius (فيتروفيوس)** — Chief System Architect
-- **Linus Torvalds (لينوس تورفالدز)** — Implementation Lead
-- **Steve Jobs (ستيف جوبز)** — Product Design
-- **Hammurabi (حمورابي)** — Quality Assurance Gatekeeper
-- **Al-Kindi (الكندي)** — Cybersecurity & Zero-Telemetry Auditor
-- **Henry Ford (هنري فورد)** — DevOps & Release Engineering
-- **Ibn Sina (ابن سينا)** — Technical Documentation Architect
-
----
-
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
-
