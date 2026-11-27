@@ -59,6 +59,18 @@ class InstantTransApplication:
 
     def run(self) -> None:
         """Starts all components and blocks until shutdown signal."""
+        # Single Instance Guard on Windows
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+            kernel32 = ctypes.windll.kernel32
+            kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+            kernel32.CreateMutexW.restype = wintypes.HANDLE
+            self._mutex = kernel32.CreateMutexW(None, False, "Local\\AetherisInstantTrans_SingleInstance_Mutex")
+            if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+                logger.warning("Another instance of Aetheris InstantTrans is already running. Exiting.")
+                return
+
         logger.info(f"Initializing Aetheris InstantTrans v{self.config.APP_VERSION if hasattr(self.config, 'APP_VERSION') else '1.1.0'}...")
 
         # 1. Start Hotkey Listener

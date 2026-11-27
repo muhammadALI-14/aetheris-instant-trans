@@ -3,9 +3,12 @@ setlocal
 cd /d "%~dp0"
 
 :: ============================================================================
-:: Aetheris InstantTrans (P-003) - 1-Click Client Launcher (Production)
+:: Aetheris InstantTrans - 1-Click Client Launcher (Production)
 :: Zero-friction, background tray launcher (<1s startup, zero console window)
 :: ============================================================================
+
+:: 0. Ensure single running instance by terminating any zombie/previous process
+taskkill /F /IM AetherisInstantTrans.exe >nul 2>&1
 
 :: 1. Launch standalone binary if present
 if exist "%~dp0AetherisInstantTrans.exe" (

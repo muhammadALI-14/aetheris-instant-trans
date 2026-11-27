@@ -61,7 +61,7 @@ if sys.platform == "win32":
             ("hBalloonIcon", wintypes.HICON)
         ]
 
-    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.c_void_p]
     shell32.Shell_NotifyIconW.restype = wintypes.BOOL
 else:
     ctypes = None

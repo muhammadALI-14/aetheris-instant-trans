@@ -139,7 +139,7 @@ if sys.platform == "win32":
     user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
     user32.GetCursorPos.restype = wintypes.BOOL
 
-    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.c_void_p]
     shell32.Shell_NotifyIconW.restype = wintypes.BOOL
 
     def create_solid_color_icon(color_or_active=None, is_active: Optional[bool] = None) -> wintypes.HICON:
