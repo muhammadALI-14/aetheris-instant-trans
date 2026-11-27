@@ -24,3 +24,12 @@ venv/
 # Logs & temporary files
 *.log
 *.tmp
+
+# Internal specifications, audits, reports & planning
+specs/
+scripts/
+CLIENT_HANDOFF.md
+PACKAGING_REPORT.md
+QA_REPORT.md
+SECURITY_AUDIT.md
+RELEASE_MANIFEST.md
