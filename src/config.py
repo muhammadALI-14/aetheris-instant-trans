@@ -82,13 +82,13 @@ class AppConfig:
     backoff_max_ms: int = 16000
 
     # Multi-Tier Adaptive Latency Polling (ms)
-    adaptive_tier1_max_ms: int = 30
+    adaptive_tier1_max_ms: int = 40
     adaptive_tier1_interval_ms: int = 5
-    adaptive_tier2_max_ms: int = 100
+    adaptive_tier2_max_ms: int = 150
     adaptive_tier2_interval_ms: int = 10
-    adaptive_tier3_max_ms: int = 250
-    adaptive_tier3_interval_ms: int = 25
-    clipboard_poll_timeout_ms: int = 250
+    adaptive_tier3_max_ms: int = 400
+    adaptive_tier3_interval_ms: int = 20
+    clipboard_poll_timeout_ms: int = 400
     clipboard_poll_interval_ms: int = 5
 
     # Clipboard & Lock parameters
@@ -96,9 +96,9 @@ class AppConfig:
     clipboard_lock_retry_delay_ms: int = 10
     
     # Input simulation delays (ms)
-    modifier_release_delay_ms: int = 25
+    modifier_release_delay_ms: int = 30
     copy_completion_delay_ms: int = 30
-    paste_completion_delay_ms: int = 35
+    paste_completion_delay_ms: int = 120
 
     # Payload limits & general timeouts
     translation_timeout_ms: int = 1500

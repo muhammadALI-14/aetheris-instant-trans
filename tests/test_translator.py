@@ -22,11 +22,9 @@ class TestGoogleGtxTranslator(unittest.TestCase):
         )
         resp = self.translator.translate(req)
 
-        # In cloud / shared CI IPs, Google GTX may return 429. Handle gracefully without failing suite
+        # In cloud / shared CI IPs, Google GTX may return HTTP 429. Mark explicitly as skipped instead of false pass
         if not resp.success and "429" in str(resp.error_message):
-            print("\n[Test] Google GTX Rate-limited (HTTP 429) on CI runner - handled gracefully.")
-            self.assertIn("429", str(resp.error_message))
-            return
+            self.skipTest(f"Live network test skipped: Google GTX returned HTTP 429 Rate Limit ({resp.error_message})")
 
         self.assertTrue(resp.success, f"Live translation failed: {resp.error_message}")
         self.assertIsNotNone(resp.translated_text)
@@ -45,9 +43,7 @@ class TestGoogleGtxTranslator(unittest.TestCase):
         resp = self.translator.translate(req)
 
         if not resp.success and "429" in str(resp.error_message):
-            print("\n[Test] Google GTX Rate-limited (HTTP 429) on CI runner - handled gracefully.")
-            self.assertIn("429", str(resp.error_message))
-            return
+            self.skipTest(f"Live network test skipped: Google GTX returned HTTP 429 Rate Limit ({resp.error_message})")
 
         self.assertTrue(resp.success)
         self.assertIsNotNone(resp.translated_text)

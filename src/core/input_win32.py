@@ -100,8 +100,8 @@ class Win32InputSimulator(IInputSimulator):
         return inp
 
     def release_physical_modifiers(self) -> None:
-        """Releases physical modifiers (Ctrl, Alt, Shift) if held by the user."""
-        modifiers = [VK_CONTROL, VK_MENU, VK_SHIFT]
+        """Releases physical modifiers (Ctrl, Alt, Shift) and trigger keys if held by the user."""
+        modifiers = [VK_CONTROL, VK_MENU, VK_SHIFT, 0x20, 0x54]  # Ctrl, Alt, Shift, Space, T
         inputs = []
         for mod in modifiers:
             if user32.GetAsyncKeyState(mod) & 0x8000:
@@ -114,36 +114,54 @@ class Win32InputSimulator(IInputSimulator):
             time.sleep(self.modifier_release_delay)
 
     def simulate_copy(self) -> bool:
-        """Releases modifiers and sends Ctrl+C down and up."""
+        """Releases modifiers and sends Ctrl+C down and up with micro-delays."""
         self.release_physical_modifiers()
 
-        inputs = [
-            self._create_key_input(VK_CONTROL, key_up=False),
-            self._create_key_input(VK_C, key_up=False),
-            self._create_key_input(VK_C, key_up=True),
-            self._create_key_input(VK_CONTROL, key_up=True)
-        ]
-        n = len(inputs)
-        arr = (INPUT * n)(*inputs)
-        sent = user32.SendInput(n, arr, ctypes.sizeof(INPUT))
+        # Step 1: Press Ctrl
+        ctrl_down = (INPUT * 1)(self._create_key_input(VK_CONTROL, key_up=False))
+        user32.SendInput(1, ctrl_down, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 2: Press C
+        c_down = (INPUT * 1)(self._create_key_input(VK_C, key_up=False))
+        user32.SendInput(1, c_down, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 3: Release C
+        c_up = (INPUT * 1)(self._create_key_input(VK_C, key_up=True))
+        user32.SendInput(1, c_up, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 4: Release Ctrl
+        ctrl_up = (INPUT * 1)(self._create_key_input(VK_CONTROL, key_up=True))
+        sent = user32.SendInput(1, ctrl_up, ctypes.sizeof(INPUT))
         time.sleep(self.operation_delay)
-        return sent == n
+        return bool(sent)
 
     def simulate_paste(self) -> bool:
-        """Releases modifiers and sends Ctrl+V down and up."""
+        """Releases modifiers and sends Ctrl+V down and up with micro-delays."""
         self.release_physical_modifiers()
 
-        inputs = [
-            self._create_key_input(VK_CONTROL, key_up=False),
-            self._create_key_input(VK_V, key_up=False),
-            self._create_key_input(VK_V, key_up=True),
-            self._create_key_input(VK_CONTROL, key_up=True)
-        ]
-        n = len(inputs)
-        arr = (INPUT * n)(*inputs)
-        sent = user32.SendInput(n, arr, ctypes.sizeof(INPUT))
+        # Step 1: Press Ctrl
+        ctrl_down = (INPUT * 1)(self._create_key_input(VK_CONTROL, key_up=False))
+        user32.SendInput(1, ctrl_down, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 2: Press V
+        v_down = (INPUT * 1)(self._create_key_input(VK_V, key_up=False))
+        user32.SendInput(1, v_down, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 3: Release V
+        v_up = (INPUT * 1)(self._create_key_input(VK_V, key_up=True))
+        user32.SendInput(1, v_up, ctypes.sizeof(INPUT))
+        time.sleep(0.01)
+
+        # Step 4: Release Ctrl
+        ctrl_up = (INPUT * 1)(self._create_key_input(VK_CONTROL, key_up=True))
+        sent = user32.SendInput(1, ctrl_up, ctypes.sizeof(INPUT))
         time.sleep(self.operation_delay)
-        return sent == n
+        return bool(sent)
 
 
 # Backwards compatibility alias

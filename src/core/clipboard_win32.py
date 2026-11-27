@@ -115,6 +115,9 @@ class Win32ClipboardEngine(IClipboardEngine):
         raw_formats: List[Tuple[int, bytes]] = []
         seq = self.get_sequence_number()
 
+        # Non-raw GDI formats that require special GDI handles and cannot be cloned as raw GMEM bytes
+        GDI_NON_RAW_FORMATS = {CF_BITMAP, 3, 14}  # CF_BITMAP=2, CF_METAFILEPICT=3, CF_ENHMETAFILE=14
+
         if not self.open_clipboard_with_retry(None):
             return ClipboardSnapshot(formats=(), sequence_number=seq)
 
@@ -124,6 +127,9 @@ class Win32ClipboardEngine(IClipboardEngine):
                 current_format = user32.EnumClipboardFormats(current_format)
                 if current_format == 0:
                     break
+
+                if current_format in GDI_NON_RAW_FORMATS:
+                    continue
 
                 h_data = user32.GetClipboardData(current_format)
                 if not h_data:
@@ -146,29 +152,42 @@ class Win32ClipboardEngine(IClipboardEngine):
         return ClipboardSnapshot(formats=tuple(raw_formats), sequence_number=seq)
 
     def restore_snapshot(self, snapshot: Union[ClipboardSnapshot, List[Tuple[int, bytes]], Tuple[Tuple[int, bytes], ...]]) -> bool:
-        """Restores a captured snapshot onto the clipboard atomically."""
+        """Restores a captured snapshot onto the clipboard atomically, verifying every format."""
         if not self.open_clipboard_with_retry(None):
             return False
 
         try:
-            user32.EmptyClipboard()
+            if not user32.EmptyClipboard():
+                logger.warning("EmptyClipboard failed during snapshot restoration.")
+                return False
+
             # Support both ClipboardSnapshot and raw list of tuples
             formats_to_restore = snapshot.formats if isinstance(snapshot, ClipboardSnapshot) else snapshot
             if not formats_to_restore:
                 return True
 
+            GDI_NON_RAW_FORMATS = {CF_BITMAP, 3, 14}
+            all_restored = True
+
             for fmt, data_bytes in formats_to_restore:
+                if fmt in GDI_NON_RAW_FORMATS:
+                    continue
+
                 size = len(data_bytes)
                 if size == 0:
                     continue
 
                 h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, size)
                 if not h_mem:
+                    logger.warning(f"GlobalAlloc failed for clipboard format {fmt} (size={size}).")
+                    all_restored = False
                     continue
 
                 ptr = kernel32.GlobalLock(h_mem)
                 if not ptr:
+                    logger.warning(f"GlobalLock failed for clipboard format {fmt}.")
                     kernel32.GlobalFree(h_mem)
+                    all_restored = False
                     continue
 
                 try:
@@ -177,9 +196,11 @@ class Win32ClipboardEngine(IClipboardEngine):
                     kernel32.GlobalUnlock(h_mem)
 
                 if not user32.SetClipboardData(fmt, h_mem):
+                    logger.warning(f"SetClipboardData failed for clipboard format {fmt}.")
                     kernel32.GlobalFree(h_mem)
+                    all_restored = False
 
-            return True
+            return all_restored
         finally:
             self.close_clipboard()
 

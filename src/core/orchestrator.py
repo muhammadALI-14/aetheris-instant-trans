@@ -109,13 +109,13 @@ class TranslationOrchestrator:
         self,
         baseline_seq: int,
         baseline_text: Optional[str],
-        max_timeout_ms: int = 250
+        max_timeout_ms: int = 400
     ) -> Tuple[bool, Optional[str]]:
         """Multi-Tier Adaptive Polling:
 
-        Tier 1 (0-30ms):   5ms interval (standard editors/browsers)
-        Tier 2 (30-100ms): 10ms interval (Electron apps: Slack, Teams)
-        Tier 3 (100-250ms): 25ms interval (heavy apps: Excel, legacy Win32)
+        Tier 1 (0-40ms):   5ms interval (standard editors/browsers)
+        Tier 2 (40-150ms): 10ms interval (Electron apps: Slack, Teams)
+        Tier 3 (150-400ms): 20ms interval (heavy apps: Excel, legacy Win32)
         """
         start_time = time.perf_counter()
         timeout_sec = max_timeout_ms / 1000.0
@@ -124,7 +124,7 @@ class TranslationOrchestrator:
             current_seq = self.clipboard.get_sequence_number()
             if current_seq != baseline_seq:
                 current_text = self.clipboard.get_unicode_text()
-                if current_text and current_text != baseline_text:
+                if current_text and current_text.strip():
                     return True, current_text
 
             elapsed_ms = (time.perf_counter() - start_time) * 1000.0
@@ -137,9 +137,10 @@ class TranslationOrchestrator:
 
             time.sleep(interval_sec)
 
-        # Final read attempt after timeout
+        # After timeout: only return True if sequence number incremented or text content mutated
+        current_seq = self.clipboard.get_sequence_number()
         current_text = self.clipboard.get_unicode_text()
-        if current_text and current_text != baseline_text:
+        if (current_seq != baseline_seq or current_text != baseline_text) and current_text and current_text.strip():
             return True, current_text
 
         return False, None
