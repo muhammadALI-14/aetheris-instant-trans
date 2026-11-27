@@ -1,0 +1,45 @@
+{
+  "AC-03": {
+    "status": "PASS",
+    "restore_latency_ms": 0.39629999992030207
+  },
+  "AC-04": {
+    "status": "PASS",
+    "p50_ms": 554.0326999998797,
+    "p95_ms": 653.4670999999435,
+    "avg_ms": 574.416740000197
+  },
+  "AC-05": {
+    "status": "PASS",
+    "offline_handled": true,
+    "error_message": "Network offline or unreachable: timed out",
+    "latency_ms": 1362.5240999999733
+  },
+  "AC-08": {
+    "status": "PASS",
+    "initial_ram_mb": 29.91015625,
+    "final_ram_mb": 29.9140625,
+    "limit_mb": 30.0
+  },
+  "AC-01": {
+    "status": "PASS",
+    "primary_hotkey": "Ctrl+Alt+Space",
+    "secondary_hotkey": "Ctrl+Shift+T"
+  },
+  "AC-02": {
+    "status": "PASS",
+    "empty_selection_safeguarded": true
+  },
+  "AC-06": {
+    "status": "PASS",
+    "zero_key_verified": true
+  },
+  "AC-07": {
+    "status": "PASS",
+    "tray_icons_verified": true
+  },
+  "AC-09": {
+    "status": "PASS",
+    "disk_leakage_files": 0
+  }
+}

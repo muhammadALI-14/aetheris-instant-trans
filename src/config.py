@@ -1,0 +1,87 @@
+"""Aetheris InstantTrans (P-003) - Global Configuration
+
+Defines hotkey constants, endpoints, timeouts, and execution parameters.
+Adheres strictly to SYSTEM_BLUEPRINT.md (Gate 1).
+"""
+
+from dataclasses import dataclass
+from typing import Tuple
+
+APP_NAME = "Aetheris InstantTrans"
+APP_VERSION = "1.0.0"
+AUTHOR = "Aetheris Engineering"
+
+# Win32 Virtual Key & Modifier Codes
+MOD_ALT = 0x0001
+MOD_CONTROL = 0x0002
+MOD_SHIFT = 0x0004
+MOD_WIN = 0x0008
+MOD_NOREPEAT = 0x4000
+
+VK_SPACE = 0x20
+VK_T = 0x54
+VK_CONTROL = 0x11
+VK_MENU = 0x12  # Alt
+VK_SHIFT = 0x10
+VK_C = 0x43
+VK_V = 0x56
+
+# Standard Clipboard Formats
+CF_TEXT = 1
+CF_BITMAP = 2
+CF_OEMTEXT = 7
+CF_DIB = 8
+CF_UNICODETEXT = 13
+CF_HDROP = 15
+CF_DIBV5 = 17
+
+@dataclass(frozen=True)
+class HotkeyConfig:
+    id: int
+    modifiers: int
+    vk_code: int
+    name: str
+
+@dataclass
+class AppConfig:
+    # Primary & Secondary Hotkeys
+    primary_hotkey: HotkeyConfig = HotkeyConfig(
+        id=1,
+        modifiers=MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+        vk_code=VK_SPACE,
+        name="Ctrl+Alt+Space"
+    )
+    secondary_hotkey: HotkeyConfig = HotkeyConfig(
+        id=2,
+        modifiers=MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT,
+        vk_code=VK_T,
+        name="Ctrl+Shift+T"
+    )
+
+    # Translation Service Configuration
+    gtx_endpoint: str = "https://translate.googleapis.com/translate_a/single"
+    gtx_fallback_endpoint: str = "https://translate.google.com/translate_a/single"
+    default_source_lang: str = "auto"
+    default_target_lang: str = "en"
+    user_agent: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+    # Latency & Timeout Thresholds (ms)
+    translation_timeout_ms: int = 1500
+    clipboard_poll_timeout_ms: int = 150
+    clipboard_poll_interval_ms: int = 10
+    clipboard_lock_retries: int = 5
+    clipboard_lock_retry_delay_ms: int = 10
+    
+    # Input simulation delays (ms)
+    modifier_release_delay_ms: int = 25
+    copy_completion_delay_ms: int = 30
+    paste_completion_delay_ms: int = 35
+
+    # Payload limits
+    max_get_query_length: int = 1500
+
+    # Notification text
+    offline_notification_title: str = "Aetheris InstantTrans"
+    offline_notification_message: str = "Translation unavailable — original text preserved."
+
+DEFAULT_CONFIG = AppConfig()
