@@ -41,12 +41,20 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
+    /// Store configuration inside Admin profile directory as requested by Founder Ali:
+    /// C:\Users\Admin\.config\aetheris\aetheris_config.json
     pub fn config_path() -> PathBuf {
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(parent) = exe.parent() {
-                return parent.join("aetheris_config.json");
-            }
+        let admin_dir = PathBuf::from(r"C:\Users\Admin\.config\aetheris");
+        if let Ok(_) = fs::create_dir_all(&admin_dir) {
+            return admin_dir.join("aetheris_config.json");
         }
+
+        if let Ok(userprofile) = std::env::var("USERPROFILE") {
+            let p = PathBuf::from(userprofile).join(".config").join("aetheris");
+            let _ = fs::create_dir_all(&p);
+            return p.join("aetheris_config.json");
+        }
+
         PathBuf::from("aetheris_config.json")
     }
 
@@ -59,11 +67,16 @@ impl AppConfig {
                 }
             }
         }
-        Self::default()
+        let default_cfg = Self::default();
+        let _ = default_cfg.save();
+        default_cfg
     }
 
     pub fn save(&self) -> Result<(), String> {
         let path = Self::config_path();
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
         let content = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         fs::write(path, content).map_err(|e| e.to_string())
     }

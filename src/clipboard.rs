@@ -9,18 +9,21 @@ use windows_sys::Win32::System::DataExchange::{
     OpenClipboard, SetClipboardData,
 };
 use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GHND};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, KEYBDINPUT,
+    VK_CONTROL, VK_MENU, VK_SHIFT, VK_SPACE,
+};
 
 #[link(name = "kernel32")]
 extern "system" {
     fn GlobalFree(hMem: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
 }
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, KEYBDINPUT, VK_CONTROL,
-};
 
 const CF_UNICODETEXT: u32 = 13;
 const VK_C: u16 = 0x43;
 const VK_V: u16 = 0x56;
+const VK_LWIN: u16 = 0x5B;
+const VK_RWIN: u16 = 0x5C;
 
 pub fn get_clipboard_sequence() -> u32 {
     unsafe { GetClipboardSequenceNumber() }
@@ -73,7 +76,6 @@ pub fn write_clipboard_text(text: &str) -> bool {
                             return true;
                         }
                     }
-                    // Fix memory leak: free allocated handle if SetClipboardData fails
                     GlobalFree(h_mem);
                 }
                 CloseClipboard();
@@ -85,11 +87,34 @@ pub fn write_clipboard_text(text: &str) -> bool {
     false
 }
 
-pub fn simulate_copy() {
+/// Release any physically held modifiers (Alt, Ctrl, Shift, Space, Win) so SendInput isn't distorted
+pub fn release_all_modifiers() {
+    unsafe {
+        let keys = [VK_MENU, VK_CONTROL, VK_SHIFT, VK_SPACE, VK_LWIN, VK_RWIN];
+        let mut inputs: [INPUT; 6] = std::mem::zeroed();
+        for (i, &key) in keys.iter().enumerate() {
+            inputs[i].r#type = INPUT_KEYBOARD;
+            inputs[i].Anonymous.ki = KEYBDINPUT {
+                wVk: key,
+                wScan: 0,
+                dwFlags: KEYEVENTF_KEYUP,
+                time: 0,
+                dwExtraInfo: 0,
+            };
+        }
+        SendInput(6, inputs.as_mut_ptr(), std::mem::size_of::<INPUT>() as i32);
+    }
+}
+
+pub fn simulate_copy(delay_ms: u64) {
+    release_all_modifiers();
+    sleep(Duration::from_millis(delay_ms.max(50)));
     send_ctrl_combo(VK_C);
 }
 
-pub fn simulate_paste() {
+pub fn simulate_paste(delay_ms: u64) {
+    release_all_modifiers();
+    sleep(Duration::from_millis(delay_ms.max(50)));
     send_ctrl_combo(VK_V);
 }
 

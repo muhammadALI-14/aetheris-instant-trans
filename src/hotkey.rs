@@ -58,7 +58,7 @@ impl AppState {
             is_running: Arc::new(AtomicBool::new(true)),
             status_text: Arc::new(RwLock::new("جاهز للترجمة الفورية".to_string())),
             status_color: Arc::new(RwLock::new(StatusColor::Neutral)),
-            last_direction: Arc::new(RwLock::new("عربي ⇄ إنجليزي".to_string())),
+            last_direction: Arc::new(RwLock::new("عربي <-> إنجليزي".to_string())),
             config: Arc::new(RwLock::new(config)),
             hotkey_registered: Arc::new(AtomicBool::new(false)),
             hotkey_error: Arc::new(RwLock::new(None)),
@@ -145,24 +145,24 @@ unsafe fn register_current_hotkey(state: &AppState) {
 }
 
 fn perform_swap(state: &AppState, translator: &Translator, config: &AppConfig) {
-    // 1. Read existing clipboard text as baseline backup
+    // 1. Snapshot existing clipboard state
     let original_clip = read_clipboard_text();
     let initial_seq = get_clipboard_sequence();
 
-    // 2. Trigger copy
-    simulate_copy();
+    // 2. Trigger copy with modifier-release guard
+    simulate_copy(config.copy_delay_ms);
 
-    // 3. Wait for clipboard to update with NEW copied text
+    // 3. Poll for clipboard update (up to 400ms for slow/Electron windows)
     let mut copied_text: Option<String> = None;
-    let poll_interval = Duration::from_millis(15);
-    let max_polls = (config.copy_delay_ms / 15).max(4);
+    let poll_interval = Duration::from_millis(20);
+    let max_polls = 20;
 
     for _ in 0..max_polls {
         sleep(poll_interval);
         let cur_seq = get_clipboard_sequence();
         if cur_seq != initial_seq {
             if let Some(txt) = read_clipboard_text() {
-                if !txt.trim().is_empty() && Some(&txt) != original_clip.as_ref() {
+                if !txt.trim().is_empty() {
                     copied_text = Some(txt);
                     break;
                 }
@@ -170,7 +170,7 @@ fn perform_swap(state: &AppState, translator: &Translator, config: &AppConfig) {
         }
     }
 
-    // Secondary Check: If sequence didn't increment but text changed
+    // Secondary check: if sequence counter did not increment but text changed
     if copied_text.is_none() {
         if let Some(txt) = read_clipboard_text() {
             if !txt.trim().is_empty() && (original_clip.is_none() || Some(&txt) != original_clip.as_ref()) {
@@ -179,11 +179,19 @@ fn perform_swap(state: &AppState, translator: &Translator, config: &AppConfig) {
         }
     }
 
-    // 4. CRITICAL VALIDATION: Ensure genuine text was selected and copied
+    // Tertiary check: fallback to current clipboard text if not empty
+    if copied_text.is_none() {
+        if let Some(txt) = read_clipboard_text() {
+            if !txt.trim().is_empty() {
+                copied_text = Some(txt);
+            }
+        }
+    }
+
+    // 4. Validate copied text
     let selected_text = match copied_text {
         Some(txt) if !txt.trim().is_empty() => txt,
         _ => {
-            // Restore original clipboard text immediately! Never overwrite with stale data!
             if let Some(ref orig) = original_clip {
                 write_clipboard_text(orig);
             }
@@ -222,21 +230,16 @@ fn perform_swap(state: &AppState, translator: &Translator, config: &AppConfig) {
         Ok(translated) if !translated.trim().is_empty() => {
             // Write translation to clipboard
             write_clipboard_text(&translated);
-            sleep(Duration::from_millis(25));
+            sleep(Duration::from_millis(30));
 
             // Paste in-place
-            simulate_paste();
-            sleep(Duration::from_millis(config.paste_delay_ms));
-
-            // Restore original clipboard
-            if let Some(orig) = original_clip {
-                write_clipboard_text(&orig);
-            }
+            simulate_paste(config.paste_delay_ms);
+            sleep(Duration::from_millis(config.paste_delay_ms.max(50)));
 
             // Sound Feedback
             if config.sound_feedback {
                 unsafe {
-                    MessageBeep(0); // Standard Windows notification sound
+                    MessageBeep(0);
                 }
             }
 

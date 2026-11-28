@@ -9,9 +9,11 @@ mod config;
 mod detector;
 mod gui;
 mod hotkey;
+mod icon_data;
 mod translator;
 
-use eframe::egui::Vec2;
+use std::sync::Arc;
+use eframe::egui::{IconData, Vec2};
 use config::AppConfig;
 use gui::DashboardApp;
 use hotkey::{start_hotkey_listener, AppState};
@@ -23,12 +25,20 @@ fn main() -> Result<(), eframe::Error> {
     // Launch background Win32 global hotkey message pump
     start_hotkey_listener(state.clone());
 
+    // Native Window Icon
+    let app_icon = IconData {
+        rgba: icon_data::ICON_RGBA.to_vec(),
+        width: icon_data::ICON_WIDTH,
+        height: icon_data::ICON_HEIGHT,
+    };
+
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size(Vec2::new(360.0, 480.0))
+            .with_inner_size(Vec2::new(360.0, 520.0))
             .with_resizable(false)
             .with_visible(true)
             .with_active(true)
+            .with_icon(Arc::new(app_icon))
             .with_title("Aetheris InstantTrans v2.1.0"),
         ..Default::default()
     };

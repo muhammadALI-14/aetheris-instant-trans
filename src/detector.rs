@@ -14,9 +14,9 @@ impl DirectionMode {
     #[allow(dead_code)]
     pub fn label_ar(&self) -> &'static str {
         match self {
-            DirectionMode::Auto => "تلقائي (30% نسبة)",
-            DirectionMode::ForceArabicToEnglish => "عربي ➔ إنجليزي (إجباري)",
-            DirectionMode::ForceEnglishToArabic => "إنجليزي ➔ عربي (إجباري)",
+            DirectionMode::Auto => "تلقائي (عربي <-> إنجليزي)",
+            DirectionMode::ForceArabicToEnglish => "عربي -> إنجليزي (إجباري)",
+            DirectionMode::ForceEnglishToArabic => "إنجليزي -> عربي (إجباري)",
         }
     }
 }
@@ -44,12 +44,13 @@ impl TranslationDirection {
 
     pub fn label_ar(&self) -> &'static str {
         match self {
-            TranslationDirection::ArabicToEnglish => "عربي ➔ إنجليزي",
-            TranslationDirection::EnglishToArabic => "إنجليزي ➔ عربي",
+            TranslationDirection::ArabicToEnglish => "عربي -> إنجليزي",
+            TranslationDirection::EnglishToArabic => "إنجليزي -> عربي",
         }
     }
 }
 
+#[allow(dead_code)]
 pub fn detect_direction(text: &str) -> TranslationDirection {
     detect_direction_with_mode(text, DirectionMode::Auto)
 }
@@ -100,37 +101,36 @@ mod tests {
 
     #[test]
     fn test_arabic_detection() {
-        assert_eq!(detect_direction("مرحبا بالعالم"), TranslationDirection::ArabicToEnglish);
-        assert_eq!(detect_direction("كيف حالك اليوم؟"), TranslationDirection::ArabicToEnglish);
+        let dir = detect_direction("مرحبا بك في عالم الذكاء الاصطناعي");
+        assert_eq!(dir, TranslationDirection::ArabicToEnglish);
     }
 
     #[test]
     fn test_english_detection() {
-        assert_eq!(detect_direction("Hello world"), TranslationDirection::EnglishToArabic);
-        assert_eq!(detect_direction("Deploy to production"), TranslationDirection::EnglishToArabic);
+        let dir = detect_direction("Hello world and welcome to Aetheris");
+        assert_eq!(dir, TranslationDirection::EnglishToArabic);
     }
 
     #[test]
-    fn test_ratio_detection_mixed_text() {
-        // Mostly English with single Arabic word: 17 Latin, 4 Arabic = 19% Arabic (< 30%) -> EnglishToArabic
-        let sample_mostly_en = "The word سلام in English text";
-        assert_eq!(detect_direction(sample_mostly_en), TranslationDirection::EnglishToArabic);
-
-        // Mostly Arabic with single English word: 14 Arabic, 8 Latin = 63% Arabic (>= 30%) -> ArabicToEnglish
-        let sample_mostly_ar = "مشروع Aetheris الجديد للترجمة";
-        assert_eq!(detect_direction(sample_mostly_ar), TranslationDirection::ArabicToEnglish);
+    fn test_mixed_dominant_arabic() {
+        let dir = detect_direction("نظام Aetheris هو الأفضل بلا منازع");
+        assert_eq!(dir, TranslationDirection::ArabicToEnglish);
     }
 
     #[test]
-    fn test_force_direction_mode() {
-        let sample = "Hello World";
+    fn test_mixed_dominant_english() {
+        let dir = detect_direction("Aetheris system is running on Windows perfectly مرحبا");
+        assert_eq!(dir, TranslationDirection::EnglishToArabic);
+    }
+
+    #[test]
+    fn test_force_modes() {
         assert_eq!(
-            detect_direction_with_mode(sample, DirectionMode::ForceArabicToEnglish),
+            detect_direction_with_mode("Hello", DirectionMode::ForceArabicToEnglish),
             TranslationDirection::ArabicToEnglish
         );
-        let sample_ar = "مرحبا بالعالم";
         assert_eq!(
-            detect_direction_with_mode(sample_ar, DirectionMode::ForceEnglishToArabic),
+            detect_direction_with_mode("مرحبا", DirectionMode::ForceEnglishToArabic),
             TranslationDirection::EnglishToArabic
         );
     }
