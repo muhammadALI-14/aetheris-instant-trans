@@ -35,9 +35,9 @@ Get the standalone, ready-to-run Windows executable directly from [Releases](htt
    - Single universal shortcut (`Ctrl + Alt + Space`) handles both directions without manual switching.
 3. **Minimalist Desktop Dashboard GUI:**
    - Clean, native control panel built with `egui` / `eframe` and native Windows typography (`Segoe UI` / `Tahoma`).
-   - **Service Toggle (تشغيل / إيقاف):** Master switch to activate or pause translation.
-   - **Windows Autostart Toggle (الإقلاع مع ويندوز):** One-click toggle managing Windows Registry autostart (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
-   - **Theme Switch (الوضع النهاري / الليلي):** Seamless toggle between Deep Obsidian (Dark Mode) and Clean Arctic Frost (Light Mode).
+   - **Service Toggle :** Master switch to activate or pause translation.
+   - **Windows Autostart Toggle :** One-click toggle managing Windows Registry autostart (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+   - **Theme Switch :** Seamless toggle between Deep Obsidian (Dark Mode) and Clean Arctic Frost (Light Mode).
 4. **Sacred Clipboard Preservation:**
    - Atomic in-place swap that preserves and restores your pre-existing clipboard text in under 70ms. Your clipboard history (`Win+V`) is never polluted.
 5. **Zero-Cost Multi-Engine Failover:**
