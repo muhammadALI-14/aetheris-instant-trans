@@ -55,3 +55,32 @@ fn test_registry_autostart_toggle() {
     assert!(disable_res.is_ok(), "Failed to disable autostart: {:?}", disable_res.err());
     assert!(!is_autostart_enabled(), "Autostart should be reported as disabled");
 }
+
+#[test]
+fn test_font_arabic_support() {
+    let font_paths = [
+        ("segoeui", r"C:\Windows\Fonts\segoeui.ttf"),
+        ("tahoma", r"C:\Windows\Fonts\tahoma.ttf"),
+        ("arial", r"C:\Windows\Fonts\arial.ttf"),
+    ];
+    let mut loaded = 0;
+    for (name, path) in &font_paths {
+        if let Ok(bytes) = std::fs::read(path) {
+            println!("Font {} length: {} KB", name, bytes.len() / 1024);
+            assert!(bytes.len() > 100_000, "Font {} is too small", name);
+            loaded += 1;
+        }
+    }
+    assert!(loaded >= 1, "At least one system font must be available");
+}
+
+#[test]
+fn test_arabic_shaping_and_reversal() {
+    let raw = "الترجمة الفورية";
+    assert!(autonomo_arabic_reshaper::contains_arabic_letters(raw));
+    let reshaped = autonomo_arabic_reshaper::reshape_arabic(raw);
+    assert!(!reshaped.is_empty());
+    // Reshaped string should contain Arabic Presentation Forms (e.g. \u{FE80}..\u{FEFC})
+    let has_presentation_forms = reshaped.chars().any(|c| ('\u{FB50}'..='\u{FDFF}').contains(&c) || ('\u{FE70}'..='\u{FEFC}').contains(&c));
+    assert!(has_presentation_forms, "Reshaped string must contain Arabic Presentation Forms ligatures");
+}

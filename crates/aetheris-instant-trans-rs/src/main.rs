@@ -39,6 +39,38 @@ fn main() -> Result<(), eframe::Error> {
     eframe::run_native(
         "Aetheris InstantTrans v2.0",
         options,
-        Box::new(|_cc| Box::new(DashboardApp::new(state))),
+        Box::new(|cc| {
+            let mut fonts = eframe::egui::FontDefinitions::default();
+
+            // Load Windows fonts that have complete Arabic glyphs and presentation forms
+            let font_paths = [
+                ("arial", r"C:\Windows\Fonts\arial.ttf"),
+                ("tahoma", r"C:\Windows\Fonts\tahoma.ttf"),
+                ("segoeui", r"C:\Windows\Fonts\segoeui.ttf"),
+            ];
+
+            for (name, path) in &font_paths {
+                if let Ok(bytes) = std::fs::read(path) {
+                    fonts.font_data.insert(
+                        name.to_string(),
+                        eframe::egui::FontData::from_owned(bytes),
+                    );
+                    fonts
+                        .families
+                        .entry(eframe::egui::FontFamily::Proportional)
+                        .or_default()
+                        .insert(0, name.to_string());
+                    fonts
+                        .families
+                        .entry(eframe::egui::FontFamily::Monospace)
+                        .or_default()
+                        .push(name.to_string());
+                }
+            }
+
+            cc.egui_ctx.set_fonts(fonts);
+
+            Box::new(DashboardApp::new(state))
+        }),
     )
 }
