@@ -1,9 +1,9 @@
 [package]
 name = "aetheris-instant-trans"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 authors = ["Aetheris Team"]
-description = "Aetheris InstantTrans v2.0 - Pure Rust Smart Bidirectional Translation"
+description = "Aetheris InstantTrans v2.1.0 - Pure Rust Smart Bidirectional Translation"
 
 [dependencies]
 eframe = { version = "0.27", default-features = false, features = ["default_fonts", "glow"] }

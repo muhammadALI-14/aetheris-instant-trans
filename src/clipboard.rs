@@ -1,13 +1,19 @@
 // Win32 Native Clipboard & Input Simulation Engine
-// Aetheris InstantTrans v2.0
+// Aetheris InstantTrans v2.1.0
 
 use std::thread::sleep;
 use std::time::Duration;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, SetClipboardData,
+    CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
+    OpenClipboard, SetClipboardData,
 };
 use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GHND};
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn GlobalFree(hMem: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+}
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, KEYBDINPUT, VK_CONTROL,
 };
@@ -15,6 +21,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 const CF_UNICODETEXT: u32 = 13;
 const VK_C: u16 = 0x43;
 const VK_V: u16 = 0x56;
+
+pub fn get_clipboard_sequence() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
+}
 
 pub fn read_clipboard_text() -> Option<String> {
     for _ in 0..10 {
@@ -63,6 +73,8 @@ pub fn write_clipboard_text(text: &str) -> bool {
                             return true;
                         }
                     }
+                    // Fix memory leak: free allocated handle if SetClipboardData fails
+                    GlobalFree(h_mem);
                 }
                 CloseClipboard();
                 return false;
@@ -125,10 +137,6 @@ fn send_ctrl_combo(vk_key: u16) {
             dwExtraInfo: 0,
         };
 
-        SendInput(
-            4,
-            inputs.as_mut_ptr(),
-            std::mem::size_of::<INPUT>() as i32,
-        );
+        SendInput(4, inputs.as_mut_ptr(), std::mem::size_of::<INPUT>() as i32);
     }
 }

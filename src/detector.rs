@@ -1,5 +1,25 @@
 // Bidirectional Language Sensing Module
-// Aetheris InstantTrans v2.0
+// Aetheris InstantTrans v2.1.0
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DirectionMode {
+    Auto,
+    ForceArabicToEnglish,
+    ForceEnglishToArabic,
+}
+
+impl DirectionMode {
+    #[allow(dead_code)]
+    pub fn label_ar(&self) -> &'static str {
+        match self {
+            DirectionMode::Auto => "تلقائي (30% نسبة)",
+            DirectionMode::ForceArabicToEnglish => "عربي ➔ إنجليزي (إجباري)",
+            DirectionMode::ForceEnglishToArabic => "إنجليزي ➔ عربي (إجباري)",
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TranslationDirection {
@@ -31,31 +51,46 @@ impl TranslationDirection {
 }
 
 pub fn detect_direction(text: &str) -> TranslationDirection {
-    let mut arabic_count = 0usize;
-    let mut latin_count = 0usize;
+    detect_direction_with_mode(text, DirectionMode::Auto)
+}
 
-    for ch in text.chars() {
-        match ch {
-            '\u{0600}'..='\u{06FF}'
-            | '\u{0750}'..='\u{077F}'
-            | '\u{08A0}'..='\u{08FF}'
-            | '\u{FB50}'..='\u{FDFF}'
-            | '\u{FE70}'..='\u{FEFF}' => {
-                arabic_count += 1;
+pub fn detect_direction_with_mode(text: &str, mode: DirectionMode) -> TranslationDirection {
+    match mode {
+        DirectionMode::ForceArabicToEnglish => TranslationDirection::ArabicToEnglish,
+        DirectionMode::ForceEnglishToArabic => TranslationDirection::EnglishToArabic,
+        DirectionMode::Auto => {
+            let mut arabic_count = 0usize;
+            let mut latin_count = 0usize;
+
+            for ch in text.chars() {
+                match ch {
+                    '\u{0600}'..='\u{06FF}'
+                    | '\u{0750}'..='\u{077F}'
+                    | '\u{08A0}'..='\u{08FF}'
+                    | '\u{FB50}'..='\u{FDFF}'
+                    | '\u{FE70}'..='\u{FEFF}' => {
+                        arabic_count += 1;
+                    }
+                    'a'..='z' | 'A'..='Z' => {
+                        latin_count += 1;
+                    }
+                    _ => {}
+                }
             }
-            'a'..='z' | 'A'..='Z' => {
-                latin_count += 1;
+
+            let total_letters = arabic_count + latin_count;
+            if total_letters == 0 {
+                return TranslationDirection::ArabicToEnglish;
             }
-            _ => {}
+
+            let arabic_ratio = (arabic_count as f64) / (total_letters as f64);
+            // Threshold: If Arabic letters >= 30% of total letters -> translate Arabic to English
+            if arabic_ratio >= 0.30 {
+                TranslationDirection::ArabicToEnglish
+            } else {
+                TranslationDirection::EnglishToArabic
+            }
         }
-    }
-
-    if arabic_count > 0 {
-        TranslationDirection::ArabicToEnglish
-    } else if latin_count > 0 {
-        TranslationDirection::EnglishToArabic
-    } else {
-        TranslationDirection::ArabicToEnglish
     }
 }
 
@@ -73,5 +108,30 @@ mod tests {
     fn test_english_detection() {
         assert_eq!(detect_direction("Hello world"), TranslationDirection::EnglishToArabic);
         assert_eq!(detect_direction("Deploy to production"), TranslationDirection::EnglishToArabic);
+    }
+
+    #[test]
+    fn test_ratio_detection_mixed_text() {
+        // Mostly English with single Arabic word: 17 Latin, 4 Arabic = 19% Arabic (< 30%) -> EnglishToArabic
+        let sample_mostly_en = "The word سلام in English text";
+        assert_eq!(detect_direction(sample_mostly_en), TranslationDirection::EnglishToArabic);
+
+        // Mostly Arabic with single English word: 14 Arabic, 8 Latin = 63% Arabic (>= 30%) -> ArabicToEnglish
+        let sample_mostly_ar = "مشروع Aetheris الجديد للترجمة";
+        assert_eq!(detect_direction(sample_mostly_ar), TranslationDirection::ArabicToEnglish);
+    }
+
+    #[test]
+    fn test_force_direction_mode() {
+        let sample = "Hello World";
+        assert_eq!(
+            detect_direction_with_mode(sample, DirectionMode::ForceArabicToEnglish),
+            TranslationDirection::ArabicToEnglish
+        );
+        let sample_ar = "مرحبا بالعالم";
+        assert_eq!(
+            detect_direction_with_mode(sample_ar, DirectionMode::ForceEnglishToArabic),
+            TranslationDirection::EnglishToArabic
+        );
     }
 }

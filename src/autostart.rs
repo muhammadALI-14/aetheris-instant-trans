@@ -1,5 +1,5 @@
 // Windows Registry Autostart Manager
-// Aetheris InstantTrans v2.0
+// Aetheris InstantTrans v2.1.0
 
 use std::env;
 use std::ffi::OsStr;
@@ -13,6 +13,7 @@ use windows_sys::Win32::System::Registry::{
 
 const RUN_SUBKEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0";
 const APP_NAME: &str = "AetherisInstantTrans\0";
+const ERROR_FILE_NOT_FOUND: u32 = 2;
 
 fn to_wide_chars(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
@@ -74,7 +75,8 @@ pub fn set_autostart(enable: bool) -> Result<(), String> {
 
         RegCloseKey(hkey);
 
-        if op_res == ERROR_SUCCESS || (!enable && op_res != ERROR_SUCCESS) {
+        // Treat ERROR_SUCCESS or ERROR_FILE_NOT_FOUND (value already absent) as successful
+        if op_res == ERROR_SUCCESS || (!enable && op_res == ERROR_FILE_NOT_FOUND) {
             Ok(())
         } else {
             Err(format!("Registry operation failed with code: {}", op_res))
