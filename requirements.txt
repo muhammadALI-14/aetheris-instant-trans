@@ -1,5 +1,0 @@
-# Aetheris InstantTrans (P-003) Dependencies
-# Core runtime is 100% standard library (ctypes, urllib, threading, json, dataclasses)
-# Dev & Testing dependencies:
-pytest>=7.4.0
-pyinstaller>=6.0.0
